@@ -98,8 +98,8 @@
 }
 
 .dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
+  --background: oklch(0 0 0);
+  --foreground: oklch(0.98 0 0);
   --card: oklch(0.208 0.042 265.755);
   --card-foreground: oklch(0.984 0.003 247.858);
   --popover: oklch(0.208 0.042 265.755);
@@ -140,5 +140,37 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+  }
+}
+
+@theme inline { --font-clock: "D-DIN", "Barlow", ui-monospace, sans-serif; }
+
+@layer components {
+  .clock-digits {
+    font-family: var(--font-clock);
+    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
+    font-size: clamp(2rem, 11vw, 9rem);
+    line-height: 1;
+    color: var(--foreground);
+    background: transparent;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .pip-body { margin: 0; background: var(--background); height: 100vh; display: flex; align-items: center; justify-content: center; }
+  .pip-wrap .clock-digits { font-size: 15vw; }
+  .controls { position: fixed; bottom: 2rem; display: flex; gap: 0.75rem; transition: opacity 0.6s; }
+  .controls-hidden { opacity: 0; }
+  .ctl {
+    font-family: var(--font-clock);
+    letter-spacing: 0.2em; text-transform: uppercase; font-size: 0.75rem;
+    color: var(--muted-foreground); padding: 0.5rem 0.75rem; transition: color 0.2s;
+  }
+  .ctl:hover { color: var(--foreground); }
+  .edit-input {
+    width: 4.5rem; text-align: center; font-family: var(--font-clock); font-size: 2rem;
+    background: transparent; color: var(--foreground); border-bottom: 1px solid var(--border); outline: none;
   }
 }
