@@ -1,6 +1,7 @@
-# T-Minus — SpaceX-style countdown clock
+- T-Minus — SpaceX-style countdown clock
 
 ## What you get
+
 A single full-screen page showing only the clock, styled like the SpaceX launch webcast timer: thin, wide, monospaced white digits on a black background, no boxes or borders.
 
 - Display: `T-00:03:00.00` (hh:mm:ss + hundredths)
@@ -12,8 +13,10 @@ A single full-screen page showing only the clock, styled like the SpaceX launch 
 - Last set time remembered on the device
 
 ## Technical details
+
 - Rewrite `src/routes/index.tsx`; components in `src/components/clock/`
 - Timer uses `performance.now()` + `requestAnimationFrame` for accuracy; pure `formatTime(ms)` helper with a unit test (T- / T+ sign, zero crossover)
 - Font: "Saira" / "Orbitron"-style wide sans via Google Fonts link in `__root.tsx`; tabular digits to prevent jitter
 - Document Picture-in-Picture API for pop-out, hidden when unsupported
 - Dark tokens in `styles.css`; head() metadata for T-Minus
+- The font family is from this website [https://www.dafont.com/forum/read/458868/countdown-font]
