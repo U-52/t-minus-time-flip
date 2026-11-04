@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep timer state in the home Clock component and render into separate floating windows via a portal; this preserves controls and the entered duration without navigating away.
