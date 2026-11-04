@@ -112,7 +112,9 @@ function FloatClock({ duration, onExit }: { duration: number; onExit: () => void
       onPointerLeave={() => holdRef.current && clearTimeout(holdRef.current)}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {formatTime(duration - elapsed)}
+      {formatTime(duration - elapsed).split("").map((ch, i) => (
+        <span key={i} className={ch === ":" || ch === "." ? "fc-sep" : "fc-digit"}>{ch}</span>
+      ))}
     </div>
   );
 }
