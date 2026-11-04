@@ -14,6 +14,7 @@ export function Clock() {
   const [digits, setDigits] = useState("");
   const [floating, setFloating] = useState(false);
   const [pip, setPip] = useState<Window | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     const v = localStorage.getItem(KEY);
@@ -39,7 +40,19 @@ export function Clock() {
         w.document.body.className = "pip-body";
         w.addEventListener("pagehide", () => { setPip(null); setFloating(false); });
         setPip(w);
-      } catch { /* fall back to in-page float */ }
+      } catch { /* fall back */ }
+    } else if (document.pictureInPictureEnabled) {
+      try {
+        const c = document.createElement("canvas"); c.width = 480; c.height = 80;
+        canvasRef.current = c;
+        drawClock(c, formatTime(digitsToMs(digits)));
+        const v = document.createElement("video");
+        v.muted = true; v.playsInline = true;
+        v.srcObject = c.captureStream(30);
+        await v.play();
+        await v.requestPictureInPicture();
+        v.addEventListener("leavepictureinpicture", () => { canvasRef.current = null; });
+      } catch { canvasRef.current = null; }
     }
     setFloating(true);
   };
@@ -48,7 +61,7 @@ export function Clock() {
   const duration = Math.max(1000, digitsToMs(digits));
 
   if (floating) {
-    const view = <FloatClock duration={duration} onExit={() => { pip?.close(); setPip(null); setFloating(false); }} />;
+    const view = <FloatClock duration={duration} canvasRef={canvasRef} onExit={() => { if (document.pictureInPictureElement) document.exitPictureInPicture(); canvasRef.current = null; pip?.close(); setPip(null); setFloating(false); }} />;
     if (pip) return (
       <main className="flex min-h-screen items-center justify-center bg-background">
         {createPortal(view, pip.document.body)}
@@ -75,7 +88,15 @@ export function Clock() {
   );
 }
 
-function FloatClock({ duration, onExit }: { duration: number; onExit: () => void }) {
+function drawClock(c: HTMLCanvasElement, text: string) {
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = "#fff"; g.font = "40px Orbitron, sans-serif";
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(text, c.width / 2, c.height / 2);
+}
+
+function FloatClock({ duration, onExit, canvasRef }: { duration: number; onExit: () => void; canvasRef?: { current: HTMLCanvasElement | null } }) {
   const [running, setRunning] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const startRef = useRef(0);
@@ -103,6 +124,9 @@ function FloatClock({ duration, onExit }: { duration: number; onExit: () => void
     tapRef.current = setTimeout(() => { tapRef.current = null; toggle(); }, 250);
   };
 
+  const text = formatTime(duration - elapsed);
+  useEffect(() => { if (canvasRef?.current) drawClock(canvasRef.current, text); }, [text, canvasRef]);
+
   return (
     <div
       className="float-clock"
@@ -112,9 +136,7 @@ function FloatClock({ duration, onExit }: { duration: number; onExit: () => void
       onPointerLeave={() => holdRef.current && clearTimeout(holdRef.current)}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {formatTime(duration - elapsed).split("").map((ch, i) => (
-        <span key={i} className={ch === ":" || ch === "." ? "fc-sep" : "fc-digit"}>{ch}</span>
-      ))}
+      {text}
     </div>
   );
 }
