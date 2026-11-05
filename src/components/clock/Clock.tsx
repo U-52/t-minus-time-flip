@@ -30,10 +30,14 @@ export function Clock() {
   const windowRef = useRef<Window | null>(null);
   const tapRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const heldRef = useRef(false);
+  const openingRef = useRef(false);
 
   useEffect(() => {
-    const v = localStorage.getItem(KEY);
-    if (v) setDigits(v.replace(/\D/g, "").slice(-6));
+    try {
+      const v = localStorage.getItem(KEY);
+      if (v) setDigits(v.replace(/\D/g, "").slice(-6));
+    } catch { /* Time entry still works when browser storage is unavailable. */ }
     setLoaded(true);
     return () => {
       windowRef.current?.close();
@@ -42,7 +46,11 @@ export function Clock() {
       if (holdRef.current) clearTimeout(holdRef.current);
     };
   }, []);
-  useEffect(() => { if (loaded) localStorage.setItem(KEY, digits); }, [digits, loaded]);
+  useEffect(() => {
+    if (loaded) {
+      try { localStorage.setItem(KEY, digits); } catch { /* Storage is optional. */ }
+    }
+  }, [digits, loaded]);
 
   useEffect(() => {
     if (!running) return;
@@ -64,6 +72,8 @@ export function Clock() {
     setElapsed(0);
   };
   const toggle = () => {
+    if (tapRef.current) clearTimeout(tapRef.current);
+    tapRef.current = null;
     if (runRef.current) {
       baseRef.current += performance.now() - startRef.current;
       setElapsed(baseRef.current);
@@ -77,8 +87,11 @@ export function Clock() {
   };
   const closeFloat = () => {
     reset();
-    windowRef.current?.close();
+    if (holdRef.current) clearTimeout(holdRef.current);
+    holdRef.current = null;
+    const external = windowRef.current;
     windowRef.current = null;
+    external?.close();
     if (document.pictureInPictureElement) void document.exitPictureInPicture().catch(() => {});
     mediaRef.current?.stream.getTracks().forEach((track) => track.stop());
     mediaRef.current = null;
@@ -86,6 +99,7 @@ export function Clock() {
     setFloating(false);
   };
   const onTap = () => {
+    if (heldRef.current) { heldRef.current = false; return; }
     if (tapRef.current) { reset(); return; }
     tapRef.current = setTimeout(() => { tapRef.current = null; toggle(); }, 250);
   };
@@ -97,6 +111,8 @@ export function Clock() {
   }, [text]);
 
   const float = async () => {
+    if (openingRef.current || floating || !digitsToMs(digits)) return;
+    openingRef.current = true;
     setError("");
     setOpening(true);
     const target = digitsToMs(digits);
@@ -135,7 +151,7 @@ export function Clock() {
       mediaRef.current?.stream.getTracks().forEach((track) => track.stop());
       mediaRef.current = null;
       setError("Unable to open a floating window. Allow pop-ups or use Chrome or Edge on desktop.");
-    } finally { setOpening(false); }
+    } finally { openingRef.current = false; setOpening(false); }
   };
 
   const press = (k: string) => setDigits((d) => (d + k).replace(/^0+/, "").slice(-6));
@@ -146,7 +162,7 @@ export function Clock() {
   return (
     <main className="home">
       <h1 className="home-title">T-Minus</h1>
-      <div className="home-time">{p.slice(0, 2)}:{p.slice(2, 4)}:{p.slice(4, 6)}</div>
+      <output className="home-time" aria-label="Countdown duration">{p.slice(0, 2)}:{p.slice(2, 4)}:{p.slice(4, 6)}</output>
       <div className="presets">
         {[1, 5, 10, 15].map((m) => <Button variant="ghost" key={m} className="chip" onClick={() => preset(m)}>{m}m</Button>)}
       </div>
@@ -164,7 +180,11 @@ export function Clock() {
       {pip && createPortal(
         <div className="float-clock" role="button" tabIndex={0} aria-label="Countdown clock" onClick={onTap}
           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } }}
-          onPointerDown={() => { holdRef.current = setTimeout(closeFloat, 900); }}
+          onPointerDown={() => {
+            heldRef.current = false;
+            if (holdRef.current) clearTimeout(holdRef.current);
+            holdRef.current = setTimeout(() => { heldRef.current = true; closeFloat(); }, 900);
+          }}
           onPointerUp={() => { if (holdRef.current) clearTimeout(holdRef.current); }}
           onPointerLeave={() => { if (holdRef.current) clearTimeout(holdRef.current); }}
           onPointerCancel={() => { if (holdRef.current) clearTimeout(holdRef.current); }}

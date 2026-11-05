@@ -146,15 +146,15 @@
 @theme inline { --font-clock: "Orbitron", ui-monospace, sans-serif; }
 
 @layer components {
-  .home { min-height: 100vh; max-width: 26rem; margin: 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; padding: 2rem 1.5rem; font-family: var(--font-clock); color: var(--foreground); }
-  .home-title { font-size: 1.75rem; letter-spacing: 0.08em; }
-  .home-time { font-size: clamp(2.5rem, 13vw, 3.75rem); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
-  .presets { display: flex; gap: 0.75rem; }
-  .chip { background: var(--muted); color: var(--foreground); border-radius: 999px; padding: 0.35rem 0.9rem; font-size: 0.9rem; }
-  .keypad { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 0.5rem; }
-  .key { font-size: 2.25rem; padding: 0.6rem 0; border-radius: 999px; transition: background 0.15s; }
+  .home { min-height: 100svh; max-width: 26rem; margin: 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; padding: 1.5rem; font-family: var(--font-sans); color: var(--foreground); }
+  .home-title { font-family: var(--font-clock); font-size: 1.75rem; letter-spacing: 0; }
+  .home-time { width: 100%; text-align: center; font-size: 3.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+  .presets { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+  .chip { background: var(--muted); color: var(--foreground); border-radius: 999px; min-height: 48px; padding: 0.35rem 0.5rem; font-size: 1.125rem; touch-action: manipulation; }
+  .keypad { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  .key { height: 64px; font-size: 2.5rem; padding: 0; border-radius: 999px; transition: background 0.15s; touch-action: manipulation; }
   .key:active { background: var(--muted); }
-  .float-btn { width: 100%; border: 2px solid var(--foreground); border-radius: 0.375rem; padding: 1.1rem; font-size: 1.6rem; letter-spacing: 0.06em; }
+  .float-btn { width: 100%; min-height: 60px; border: 2px solid var(--foreground); border-radius: 0.375rem; padding: 0.75rem; font-size: 1.5rem; letter-spacing: 0; touch-action: manipulation; }
   .float-btn:disabled { opacity: 0.4; }
   .float-full { position: fixed; top: 0; left: 0; right: 0; padding-top: env(safe-area-inset-top); background: var(--background); display: flex; justify-content: center; }
   .float-clock { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; font-family: var(--font-clock); font-size: 20px; padding: 6px 0; color: var(--foreground); white-space: nowrap; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
@@ -162,3 +162,8 @@
   .pip-body .float-clock { height: 100vh; padding: 0; }
   .ctl { font-family: var(--font-clock); letter-spacing: 0.2em; text-transform: uppercase; font-size: 0.75rem; color: var(--muted-foreground); padding: 0.5rem 0.75rem; }
 }
+
+/* Preserve keypad sizing over the shared button's compact defaults. */
+.home .key { font-size: 2.5rem; height: 64px; padding: 0; border-radius: 999px; }
+.home .chip { font-size: 1.125rem; border-radius: 999px; padding: 0.35rem 0.5rem; }
+.home .float-btn { font-size: 1.5rem; }
