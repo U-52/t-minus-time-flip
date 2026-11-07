@@ -1,4 +1,5 @@
 # Tasks
+- [ ] Restyle the native Kotlin keypad with grey square keys and top-right tap-help, then deliver an updated APK.
 - [x] Compile and deliver an installable Android APK from the existing native Kotlin export (T-Minus-debug.apk; signature verified; seven native tests pass; Android 8+; phone testing unavailable).
 - [x] Export a native Kotlin Android project ZIP with an over-app floating countdown (compiled; seven unit tests pass; Android device testing unavailable).
 - [x] Make button taps reliable and enlarge the home countdown entry and keypad text.
