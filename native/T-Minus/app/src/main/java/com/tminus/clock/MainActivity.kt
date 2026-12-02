@@ -37,17 +37,12 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         digits = savedInstanceState?.getString("digits") ?: prefs.getString("digits", "").orEmpty()
         val width = minOf(resources.displayMetrics.widthPixels, dp(440))
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-            setBackgroundColor(getColor(R.color.background))
-        }
-        val scroll = ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false }
+        val scroll = ScrollView(this).apply { setBackgroundColor(getColor(R.color.background)); isFillViewport = true; isVerticalScrollBarEnabled = false }
         val container = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(12), dp(20), dp(20)) }
         container.addView(layout, LinearLayout.LayoutParams(width, -2))
         scroll.addView(container)
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.setOnApplyWindowInsetsListener { v, i -> v.setPadding(i.systemWindowInsetLeft, i.systemWindowInsetTop, i.systemWindowInsetRight, i.systemWindowInsetBottom); i }
+        scroll.setOnApplyWindowInsetsListener { v, i -> v.setPadding(i.systemWindowInsetLeft, i.systemWindowInsetTop, i.systemWindowInsetRight, i.systemWindowInsetBottom); i }
 
         // Header: wordmark left, help right
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -59,8 +54,8 @@ class MainActivity : Activity() {
             contentDescription = "Timer help"
             setOnClickListener { showHelp() }
         }, LinearLayout.LayoutParams(dp(40), dp(40)))
-        layout.addView(header, LinearLayout.LayoutParams(-1, dp(48)))
-        layout.addView(hairline(), LinearLayout.LayoutParams(-1, dp(1)).apply { bottomMargin = dp(18) })
+        layout.addView(header, LinearLayout.LayoutParams(-1, dp(56)))
+        layout.addView(hairline(), LinearLayout.LayoutParams(-1, dp(1)).apply { bottomMargin = dp(36) })
 
         layout.addView(caption("COUNTDOWN"), LinearLayout.LayoutParams(-1, -2))
         time = TextView(this).apply {
@@ -68,10 +63,10 @@ class MainActivity : Activity() {
             setAutoSizeTextTypeUniformWithConfiguration(22, 46, 1, TypedValue.COMPLEX_UNIT_SP)
             contentDescription = "Countdown duration"
         }
-        layout.addView(time, LinearLayout.LayoutParams(-1, dp(60)).apply { topMargin = dp(6) })
+        layout.addView(time, LinearLayout.LayoutParams(-1, dp(72)).apply { topMargin = dp(10) })
         val units = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(30), 0, 0, 0) }
         for (u in listOf("HRS", "MIN", "SEC")) units.addView(caption(u), LinearLayout.LayoutParams(0, -2, 1f))
-        layout.addView(units, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
+        layout.addView(units, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(32) })
 
         fun row(gap: Int = 6) = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layout.addView(this, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(gap) }) }
         fun key(parent: LinearLayout, label: String, size: Float, height: Int, font: Typeface = orbitron, click: () -> Unit): Button {
@@ -82,12 +77,12 @@ class MainActivity : Activity() {
             parent.addView(b, LinearLayout.LayoutParams(0, height, 1f).apply { setMargins(dp(3), 0, dp(3), 0) })
             return b
         }
-        val presets = row(12)
+        val presets = row(20)
         for (m in listOf(1, 5, 10, 15)) {
             val value = "${m}00"
             presetButtons += key(presets, "${m}M", 13f, dp(40)) { digits = value }.also { it.letterSpacing = 0.15f; style(it, outlined = true, radius = 20) } to value
         }
-        val side = ((width - dp(40)) / 3 - dp(6)).coerceAtMost(dp(72))
+        val side = ((width - dp(40)) / 3 - dp(6)).coerceAtMost(dp(96))
         for (values in listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("00", "0", "⌫"))) {
             val r = row()
             for (v in values) {
@@ -107,21 +102,15 @@ class MainActivity : Activity() {
             setTextColor(ColorStateList(arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()), intArrayOf(getColor(R.color.disabled), getColor(R.color.background))))
             setOnClickListener { openFloat() }
         }
-        // The primary action is outside the scroll area, including on short screens.
-        val footer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(23), dp(10), dp(23), dp(12))
-        }
-        footer.addView(floatButton, LinearLayout.LayoutParams(-1, dp(56)))
-        root.addView(footer, LinearLayout.LayoutParams(width, -2))
+        layout.addView(floatButton, LinearLayout.LayoutParams(-1, dp(64)).apply { topMargin = dp(18); leftMargin = dp(3); rightMargin = dp(3) })
 
-        layout.addView(caption("FLOATING CLOCK"), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12); bottomMargin = dp(8) })
+        layout.addView(caption("FLOATING CLOCK"), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(28); bottomMargin = dp(10) })
         val controls = row()
         key(controls, "START / PAUSE", 11f, dp(44)) { command(FloatingTimerService.TOGGLE) }.apply { letterSpacing = 0.1f; contentDescription = "Start or pause floating clock"; style(this, outlined = true) }
         key(controls, "RESET", 11f, dp(44)) { command(FloatingTimerService.RESET) }.apply { letterSpacing = 0.1f; contentDescription = "Reset floating clock"; style(this, outlined = true) }
         key(controls, "CLOSE", 11f, dp(44)) { command(FloatingTimerService.STOP) }.apply { letterSpacing = 0.1f; contentDescription = "Close floating clock"; style(this, outlined = true) }
 
-        setContentView(root); update()
+        setContentView(scroll); update()
         if (!prefs.getBoolean("helpSeen", false)) { prefs.edit().putBoolean("helpSeen", true).apply(); showHelp() }
     }
 
