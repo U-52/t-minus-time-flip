@@ -1,12 +1,15 @@
 package com.tminus.clock
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Typeface
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.net.Uri
@@ -21,6 +24,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.animation.LinearInterpolator
 import android.widget.*
 
 class MainActivity : Activity() {
@@ -32,17 +36,18 @@ class MainActivity : Activity() {
     private val orbitron by lazy { resources.getFont(R.font.orbitron) }
     private val fg by lazy { getColor(R.color.foreground) }
     private val dim by lazy { getColor(R.color.dim) }
+    private var launchAnimator: ValueAnimator? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         digits = savedInstanceState?.getString("digits") ?: prefs.getString("digits", "").orEmpty()
         val width = minOf(resources.displayMetrics.widthPixels, dp(440))
-        val scroll = ScrollView(this).apply { setBackgroundColor(getColor(R.color.background)); isFillViewport = true; isVerticalScrollBarEnabled = false }
+        val root = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.background)) }
         val container = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(12), dp(20), dp(20)) }
-        container.addView(layout, LinearLayout.LayoutParams(width, -2))
-        scroll.addView(container)
-        scroll.setOnApplyWindowInsetsListener { v, i -> v.setPadding(i.systemWindowInsetLeft, i.systemWindowInsetTop, i.systemWindowInsetRight, i.systemWindowInsetBottom); i }
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(4), dp(20), dp(8)) }
+        container.addView(layout, LinearLayout.LayoutParams(width, -1))
+        root.addView(container, FrameLayout.LayoutParams(-1, -1))
+        root.setOnApplyWindowInsetsListener { v, i -> v.setPadding(i.systemWindowInsetLeft, i.systemWindowInsetTop, i.systemWindowInsetRight, i.systemWindowInsetBottom); i }
 
         // Header: wordmark left, help right
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -54,8 +59,8 @@ class MainActivity : Activity() {
             contentDescription = "Timer help"
             setOnClickListener { showHelp() }
         }, LinearLayout.LayoutParams(dp(40), dp(40)))
-        layout.addView(header, LinearLayout.LayoutParams(-1, dp(56)))
-        layout.addView(hairline(), LinearLayout.LayoutParams(-1, dp(1)).apply { bottomMargin = dp(36) })
+        layout.addView(header, LinearLayout.LayoutParams(-1, dp(44)))
+        layout.addView(hairline(), LinearLayout.LayoutParams(-1, dp(1)).apply { bottomMargin = dp(12) })
 
         layout.addView(caption("COUNTDOWN"), LinearLayout.LayoutParams(-1, -2))
         time = TextView(this).apply {
@@ -63,10 +68,10 @@ class MainActivity : Activity() {
             setAutoSizeTextTypeUniformWithConfiguration(22, 46, 1, TypedValue.COMPLEX_UNIT_SP)
             contentDescription = "Countdown duration"
         }
-        layout.addView(time, LinearLayout.LayoutParams(-1, dp(72)).apply { topMargin = dp(10) })
+        layout.addView(time, LinearLayout.LayoutParams(-1, dp(64)).apply { topMargin = dp(4) })
         val units = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(30), 0, 0, 0) }
         for (u in listOf("HRS", "MIN", "SEC")) units.addView(caption(u), LinearLayout.LayoutParams(0, -2, 1f))
-        layout.addView(units, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(32) })
+        layout.addView(units, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
 
         fun row(gap: Int = 6) = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layout.addView(this, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(gap) }) }
         fun key(parent: LinearLayout, label: String, size: Float, height: Int, font: Typeface = orbitron, click: () -> Unit): Button {
@@ -77,16 +82,18 @@ class MainActivity : Activity() {
             parent.addView(b, LinearLayout.LayoutParams(0, height, 1f).apply { setMargins(dp(3), 0, dp(3), 0) })
             return b
         }
-        val presets = row(20)
+        val presets = row(12)
         for (m in listOf(1, 5, 10, 15)) {
             val value = "${m}00"
             presetButtons += key(presets, "${m}M", 13f, dp(40)) { digits = value }.also { it.letterSpacing = 0.15f; style(it, outlined = true, radius = 20) } to value
         }
-        val side = ((width - dp(40)) / 3 - dp(6)).coerceAtMost(dp(96))
+        val keypad = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        layout.addView(keypad, LinearLayout.LayoutParams(-1, 0, 1f))
         for (values in listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("00", "0", "⌫"))) {
-            val r = row()
+            val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            keypad.addView(r, LinearLayout.LayoutParams(-1, 0, 1f).apply { bottomMargin = dp(6) })
             for (v in values) {
-                val b = key(r, v, if (v == "⌫") 24f else 28f, side, if (v == "⌫") Typeface.DEFAULT else orbitron) {
+                val b = key(r, v, if (v == "⌫") 24f else 28f, -1, if (v == "⌫") Typeface.DEFAULT else orbitron) {
                     digits = if (v == "⌫") digits.dropLast(1) else (digits + v).trimStart('0').takeLast(6)
                 }
                 if (v == "⌫") {
@@ -102,17 +109,62 @@ class MainActivity : Activity() {
             setTextColor(ColorStateList(arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()), intArrayOf(getColor(R.color.disabled), getColor(R.color.background))))
             setOnClickListener { openFloat() }
         }
-        layout.addView(floatButton, LinearLayout.LayoutParams(-1, dp(64)).apply { topMargin = dp(18); leftMargin = dp(3); rightMargin = dp(3) })
+        layout.addView(floatButton, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(8); leftMargin = dp(3); rightMargin = dp(3) })
 
-        layout.addView(caption("FLOATING CLOCK"), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(28); bottomMargin = dp(10) })
+        layout.addView(caption("FLOATING CLOCK"), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12); bottomMargin = dp(6) })
         val controls = row()
         key(controls, "START / PAUSE", 11f, dp(44)) { command(FloatingTimerService.TOGGLE) }.apply { letterSpacing = 0.1f; contentDescription = "Start or pause floating clock"; style(this, outlined = true) }
         key(controls, "RESET", 11f, dp(44)) { command(FloatingTimerService.RESET) }.apply { letterSpacing = 0.1f; contentDescription = "Reset floating clock"; style(this, outlined = true) }
         key(controls, "CLOSE", 11f, dp(44)) { command(FloatingTimerService.STOP) }.apply { letterSpacing = 0.1f; contentDescription = "Close floating clock"; style(this, outlined = true) }
 
-        setContentView(scroll); update()
-        if (!prefs.getBoolean("helpSeen", false)) { prefs.edit().putBoolean("helpSeen", true).apply(); showHelp() }
+        setContentView(root); update()
+        if (savedInstanceState == null) showLaunch(root) else showFirstHelp()
     }
+
+    private fun showFirstHelp() {
+        if (!prefs.getBoolean("helpSeen", false)) {
+            prefs.edit().putBoolean("helpSeen", true).apply()
+            showHelp()
+        }
+    }
+
+    private fun showLaunch(root: FrameLayout) {
+        val cover = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            setBackgroundColor(getColor(R.color.background))
+            isClickable = true; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        }
+        cover.addView(ImageView(this).apply { setImageResource(R.drawable.ic_timer) }, LinearLayout.LayoutParams(dp(72), dp(72)))
+        cover.addView(TextView(this).apply {
+            text = "T-MINUS"; typeface = orbitron; textSize = 18f; setTextColor(fg); gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24); bottomMargin = dp(24) })
+        val progress = object : View(this) {
+            var fraction = 0f
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            override fun onDraw(canvas: Canvas) {
+                paint.color = getColor(R.color.hairline)
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+                paint.color = fg
+                canvas.drawRect(0f, 0f, width * fraction, height.toFloat(), paint)
+            }
+        }
+        cover.addView(progress, LinearLayout.LayoutParams(dp(120), dp(2)))
+        root.addView(cover, FrameLayout.LayoutParams(-1, -1))
+        launchAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = LAUNCH_DURATION_MS; interpolator = LinearInterpolator()
+            addUpdateListener {
+                val fraction = it.animatedValue as Float
+                progress.fraction = launchProgress(fraction); progress.invalidate()
+                if (fraction >= 1f) {
+                    root.removeView(cover)
+                    if (!isFinishing && !isDestroyed) showFirstHelp()
+                }
+            }
+            start()
+        }
+    }
+
+    override fun onDestroy() { launchAnimator?.cancel(); launchAnimator = null; super.onDestroy() }
 
     private fun showHelp() {
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)

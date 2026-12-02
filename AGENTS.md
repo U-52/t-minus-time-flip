@@ -11,3 +11,5 @@
 
 - Keep timer state in the home Clock component and render into separate floating windows via a portal; this preserves controls and the entered duration without navigating away.
 - Maintain the standalone Android Kotlin source in native/T-Minus and build downloadable APKs from a temporary copy; this keeps native updates reproducible without adding build output to the web project.
+- Keep the native keypad in a height-weighted layout with a fixed action footer; Float remains reachable without scrolling on compact screens.
+- Use a local, cancellable launch animation without waiting on network work; startup stays brief and does not affect the floating timer service.

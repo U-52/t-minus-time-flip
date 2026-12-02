@@ -26,6 +26,7 @@ This ZIP contains source, not an APK. A debug APK is for personal testing; creat
 
 ## Using the app
 
+- Version 1.2 keeps Float in a fixed footer below a height-adaptive keypad, with no scrolling. A brief 850ms launch animation accelerates into the home screen. The launcher uses the original standalone stopwatch on black.
 - Enter hours, minutes, and seconds using the keypad, or choose a minute preset. Your entry is remembered on the phone.
 - Tap **Float**. Grant Android's **Display over other apps** special access, return to T-Minus, and tap Float again.
 - Android 13+ also asks for notification permission. Denial does not prevent the required foreground service from running.
@@ -48,7 +49,9 @@ This ZIP contains source, not an APK. A debug APK is for personal testing; creat
 
 ## Validation and limitations
 
-Validated on November 6, 2026: `testDebugUnitTest assembleDebug` completed successfully with JDK 17 and SDK 35. All seven unit tests passed. The Android resources, manifest, Kotlin sources, and debug APK compiled successfully. No Android emulator or physical phone was available for runtime/visual testing. Overlay permission flows, touch gestures, rotation, notification actions, vendor-specific restrictions, and appearance on a real phone are therefore **not yet verified**.
+Version 1.2 compiled on December 2, 2026 with JDK 17 and SDK 35 (`testDebugUnitTest assembleDebug`). All nine unit tests passed, including countdown behavior and short, accelerating launch progress. The APK signature is verified. Physical-phone testing, vendor-specific restrictions, rotation, and notification actions are not verified.
+
+The earlier APK's temporary debug signing key is no longer available. This APK has a new debug signature, so uninstall the earlier T-Minus before installing version 1.2 (this clears the saved keypad entry). Future production releases should use a securely retained release signing key.
 
 Suggested phone check: enter five seconds, open Float, switch to another app, tap once, watch the `T+` crossover, pause, double-tap to reset, drag, then long-press to close; confirm the keypad entry remains available when returning.
 
