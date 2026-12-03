@@ -51,23 +51,28 @@ class MainActivity : Activity() {
 
         // The reference layout leads with the readout; help stays compact in the top-right corner.
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(Space(this), LinearLayout.LayoutParams(0, 1, 1f))
+        header.addView(TextView(this).apply {
+            text = "T-MINUS"; typeface = orbitron; textSize = 15f; letterSpacing = 0.35f; setTextColor(fg)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
         header.addView(Button(this).apply {
             text = "?"; textSize = 17f; typeface = orbitron; style(this, outlined = true, radius = 20)
             contentDescription = "Timer help"
             setOnClickListener { showHelp() }
         }, LinearLayout.LayoutParams(dp(40), dp(40)))
-        layout.addView(header, LinearLayout.LayoutParams(-1, dp(40)))
+        layout.addView(header, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(6) })
+        // Mission-control hairline and label, like a launch webcast readout.
+        layout.addView(View(this).apply { setBackgroundColor(getColor(R.color.hairline)) }, LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(8); bottomMargin = dp(14) })
+        layout.addView(caption("COUNTDOWN"), LinearLayout.LayoutParams(-1, -2))
 
         time = TextView(this).apply {
             typeface = orbitron; setTextColor(fg); gravity = Gravity.CENTER; setSingleLine(); includeFontPadding = false
             setAutoSizeTextTypeUniformWithConfiguration(24, 52, 1, TypedValue.COMPLEX_UNIT_SP)
             contentDescription = "Countdown duration"
         }
-        layout.addView(time, LinearLayout.LayoutParams(-1, dp(72)).apply { topMargin = dp(4) })
+        layout.addView(time, LinearLayout.LayoutParams(-1, dp(64)).apply { topMargin = dp(2) })
         val units = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(30), 0, 0, 0) }
         for (u in listOf("HRS", "MIN", "SEC")) units.addView(caption(u), LinearLayout.LayoutParams(0, -2, 1f))
-        layout.addView(units, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(24) })
+        layout.addView(units, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
 
         fun row(gap: Int = 6) = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layout.addView(this, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(gap) }) }
         fun key(parent: LinearLayout, label: String, size: Float, height: Int, font: Typeface = orbitron, click: () -> Unit): Button {
@@ -107,7 +112,7 @@ class MainActivity : Activity() {
         }
         layout.addView(floatButton, LinearLayout.LayoutParams(-1, dp(64)).apply { topMargin = dp(12); leftMargin = dp(3); rightMargin = dp(3) })
 
-        layout.addView(caption("FLOATING CLOCK"), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18); bottomMargin = dp(8) })
+        layout.addView(caption("FLOATING CLOCK"), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12); bottomMargin = dp(8) })
         val controls = row()
         key(controls, "START / PAUSE", 11f, dp(48)) { command(FloatingTimerService.TOGGLE) }.apply { letterSpacing = 0.1f; contentDescription = "Start or pause floating clock"; style(this, outlined = true) }
         key(controls, "RESET", 11f, dp(48)) { command(FloatingTimerService.RESET) }.apply { letterSpacing = 0.1f; contentDescription = "Reset floating clock"; style(this, outlined = true) }
