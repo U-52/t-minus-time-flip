@@ -54,28 +54,25 @@ class MainActivity : Activity() {
         header.addView(TextView(this).apply {
             text = "T-MINUS"; typeface = orbitron; textSize = 15f; letterSpacing = 0.45f; setTextColor(fg)
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(TextView(this).apply {
-            text = "● STANDBY"; textSize = 9f; letterSpacing = 0.3f; setTextColor(dim); typeface = Typeface.MONOSPACE
-        }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(14) })
         header.addView(Button(this).apply {
-            text = "?"; textSize = 17f; typeface = orbitron; style(this, outlined = true, radius = 0)
+            text = "?"; textSize = 17f; typeface = orbitron; style(this, outlined = true, radius = 20)
             contentDescription = "Timer help"
             setOnClickListener { showHelp() }
         }, LinearLayout.LayoutParams(dp(40), dp(40)))
-        layout.addView(header, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(6) })
+        layout.addView(header, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(4) })
         // Mission-control hairline and label, like a launch webcast readout.
-        layout.addView(View(this).apply { setBackgroundColor(getColor(R.color.hairline)) }, LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(8); bottomMargin = dp(14) })
-        layout.addView(caption("MISSION CLOCK  ·  T-MINUS"), LinearLayout.LayoutParams(-1, -2))
+        layout.addView(View(this).apply { setBackgroundColor(getColor(R.color.hairline)) }, LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(6); bottomMargin = dp(10) })
+        layout.addView(caption("COUNTDOWN"), LinearLayout.LayoutParams(-1, -2))
 
         time = TextView(this).apply {
             typeface = orbitron; setTextColor(fg); gravity = Gravity.CENTER; setSingleLine(); includeFontPadding = false
             setAutoSizeTextTypeUniformWithConfiguration(24, 58, 1, TypedValue.COMPLEX_UNIT_SP)
             contentDescription = "Countdown duration"
         }
-        layout.addView(time, LinearLayout.LayoutParams(-1, dp(64)).apply { topMargin = dp(2) })
+        layout.addView(time, LinearLayout.LayoutParams(-1, dp(58)).apply { topMargin = dp(4) })
         val units = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(30), 0, 0, 0) }
         for (u in listOf("HRS", "MIN", "SEC")) units.addView(caption(u), LinearLayout.LayoutParams(0, -2, 1f))
-        layout.addView(units, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
+        layout.addView(units, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
 
         fun row(gap: Int = 6) = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layout.addView(this, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(gap) }) }
         fun key(parent: LinearLayout, label: String, size: Float, height: Int, font: Typeface = orbitron, click: () -> Unit): Button {
@@ -86,10 +83,10 @@ class MainActivity : Activity() {
             parent.addView(b, LinearLayout.LayoutParams(0, height, 1f).apply { setMargins(dp(3), 0, dp(3), 0) })
             return b
         }
-        val presets = row(18)
+        val presets = row(10)
         for (m in listOf(1, 5, 10, 15)) {
             val value = "${m}00"
-            presetButtons += key(presets, "${m}M", 15f, dp(48)) { digits = value }.also { it.letterSpacing = 0.15f; style(it, outlined = true, radius = 0) } to value
+            presetButtons += key(presets, "${m}M", 14f, dp(40)) { digits = value }.also { it.letterSpacing = 0.1f; style(it, outlined = true, radius = 20) } to value
         }
         val keypad = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         layout.addView(keypad, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -97,7 +94,7 @@ class MainActivity : Activity() {
             val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             keypad.addView(r, LinearLayout.LayoutParams(-1, 0, 1f).apply { bottomMargin = dp(6) })
             for (v in values) {
-                val b = key(r, v, if (v == "⌫") 26f else 30f, -1, if (v == "⌫") Typeface.DEFAULT else orbitron) {
+                val b = key(r, v, if (v == "⌫") 24f else 28f, -1, if (v == "⌫") Typeface.DEFAULT else orbitron) {
                     digits = if (v == "⌫") digits.dropLast(1) else (digits + v).trimStart('0').takeLast(6)
                 }
                 if (v == "⌫") {
@@ -107,19 +104,19 @@ class MainActivity : Activity() {
             }
         }
         floatButton = Button(this).apply {
-            text = "FLOAT  ▸"; textSize = 17f; typeface = orbitron; letterSpacing = 0.5f
-            background = surface(R.color.foreground, outlined = false, radius = 0)
+            text = "FLOAT"; textSize = 18f; typeface = orbitron; letterSpacing = 0.5f
+            background = surface(R.color.foreground, outlined = false, radius = 8)
             backgroundTintList = null; stateListAnimator = null; isAllCaps = false
             setTextColor(ColorStateList(arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()), intArrayOf(getColor(R.color.disabled), getColor(R.color.background))))
             setOnClickListener { openFloat() }
         }
-        layout.addView(floatButton, LinearLayout.LayoutParams(-1, dp(64)).apply { topMargin = dp(12); leftMargin = dp(3); rightMargin = dp(3) })
+        layout.addView(floatButton, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8); leftMargin = dp(3); rightMargin = dp(3) })
 
-        layout.addView(caption("—  OVERLAY CONTROL  —"), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12); bottomMargin = dp(8) })
+        layout.addView(caption("FLOATING CLOCK"), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10); bottomMargin = dp(6) })
         val controls = row()
-        key(controls, "START / PAUSE", 11f, dp(48)) { command(FloatingTimerService.TOGGLE) }.apply { letterSpacing = 0.1f; contentDescription = "Start or pause floating clock"; style(this, outlined = true, radius = 0) }
-        key(controls, "RESET", 11f, dp(48)) { command(FloatingTimerService.RESET) }.apply { letterSpacing = 0.1f; contentDescription = "Reset floating clock"; style(this, outlined = true, radius = 0) }
-        key(controls, "CLOSE", 11f, dp(48)) { command(FloatingTimerService.STOP) }.apply { letterSpacing = 0.1f; contentDescription = "Close floating clock"; style(this, outlined = true, radius = 0) }
+        key(controls, "START / PAUSE", 10f, dp(42)) { command(FloatingTimerService.TOGGLE) }.apply { letterSpacing = 0.1f; contentDescription = "Start or pause floating clock"; style(this, outlined = true, radius = 8) }
+        key(controls, "RESET", 11f, dp(42)) { command(FloatingTimerService.RESET) }.apply { letterSpacing = 0.1f; contentDescription = "Reset floating clock"; style(this, outlined = true, radius = 8) }
+        key(controls, "CLOSE", 11f, dp(42)) { command(FloatingTimerService.STOP) }.apply { letterSpacing = 0.1f; contentDescription = "Close floating clock"; style(this, outlined = true, radius = 8) }
 
         setContentView(root); update()
         if (savedInstanceState == null) showLaunch(root) else showFirstHelp()
@@ -179,7 +176,7 @@ class MainActivity : Activity() {
 
     private fun caption(t: String) = TextView(this).apply {
         text = t; textSize = 10f; letterSpacing = 0.3f; setTextColor(dim); gravity = Gravity.CENTER
-        typeface = Typeface.MONOSPACE
+        typeface = Typeface.DEFAULT_BOLD
     }
     private fun surface(fill: Int, outlined: Boolean, radius: Int): RippleDrawable {
         val shape = GradientDrawable().apply {
@@ -189,7 +186,7 @@ class MainActivity : Activity() {
         }
         return RippleDrawable(ColorStateList.valueOf(getColor(R.color.pressed)), shape, null)
     }
-    private fun style(button: Button, outlined: Boolean = false, radius: Int = 2) {
+    private fun style(button: Button, outlined: Boolean = false, radius: Int = 8) {
         button.background = surface(if (outlined) R.color.background else R.color.key, outlined, radius)
         button.backgroundTintList = null; button.stateListAnimator = null; button.isAllCaps = false
         button.setTextColor(ColorStateList(arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()), intArrayOf(getColor(R.color.disabled), fg)))
@@ -214,7 +211,7 @@ class MainActivity : Activity() {
         floatButton.isEnabled = digitsToMs(digits) > 0
         floatButton.alpha = if (floatButton.isEnabled) 1f else 0.35f
         val current = digits.padStart(3, '0')
-        for ((b, v) in presetButtons) style(b, outlined = current != v, radius = 0)
+        for ((b, v) in presetButtons) style(b, outlined = current != v, radius = 20)
         prefs.edit().putString("digits", digits).apply()
     }
 
