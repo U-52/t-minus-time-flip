@@ -13,3 +13,4 @@
 - Maintain the standalone Android Kotlin source in native/T-Minus and build downloadable APKs from a temporary copy; this keeps native updates reproducible without adding build output to the web project.
 - Keep the native keypad in a height-weighted layout with a fixed action footer; Float remains reachable without scrolling on compact screens.
 - Use a local, cancellable launch animation without waiting on network work; startup stays brief and does not affect the floating timer service.
+- Keep generated Android launcher mipmaps in native resources and the uploaded original as an asset pointer; Android resource compilation requires local images and offline builds must remain reproducible.

@@ -33,7 +33,7 @@ This ZIP contains source, not an APK. A debug APK is for personal testing; creat
 - The keypad stays open. A separate transparent clock appears centered near the top, with Orbitron 20sp text and no visible panel or border.
 - A single quick tap starts or pauses (after Android's double-tap recognition delay). Double-tap resets to the initial duration and pauses.
 - Drag the clock to reposition it. Press and hold for about 0.9 seconds to close it.
-- Home-screen and notification controls can start/pause, reset, and close it.
+- Notification controls can start/pause, reset, and close it; the home screen keeps only time entry and Float.
 - At zero it changes from `T-` to `T+` and keeps counting up in tenths until you pause or close it.
 - Tapping Float while a clock is already open preserves its original countdown. Close it and tap Float again to use a changed duration.
 
@@ -48,6 +48,8 @@ This ZIP contains source, not an APK. A debug APK is for personal testing; creat
 - Orbitron Regular is bundled offline as a valid static TTF; its SIL Open Font License is included.
 
 ## Validation and limitations
+
+The pending compact update removes the countdown heading/divider and the floating-clock heading and control row, reduces fixed control heights, and uses the uploaded stopwatch-on-black launcher image. The keypad still shares the remaining screen height and Float stays in a fixed footer. Android compilation and all nine unit tests passed on December 5, 2026; the resized icon was visually inspected. A new APK has not been exported for this update; phone appearance and the overlay flow remain unverified. The original uploaded image is retained through `src/assets/stopwatch-launcher.png.asset.json` in the web project; density-specific images are bundled locally for offline Android resource compilation.
 
 Version 1.2 compiled on December 2, 2026 with JDK 17 and SDK 35 (`testDebugUnitTest assembleDebug`). All nine unit tests passed, including countdown behavior and short, accelerating launch progress. The APK signature is verified. Physical-phone testing, vendor-specific restrictions, rotation, and notification actions are not verified.
 

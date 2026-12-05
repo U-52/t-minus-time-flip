@@ -1,4 +1,5 @@
 # Tasks
+- [x] Remove marked native headings and extra controls, compact the remaining layout, and install the uploaded launcher icon (Android compilation and all nine tests passed; icon inspected; phone appearance unverified; no APK exported).
 - [x] Resize the native home screen to the uploaded reference while keeping Float in the fixed footer (source updated; Android validation running; phone appearance unverified).
 - [x] Export compact reference-layout APK T-Minus-v1.3.apk (tests pass; signed; phone unverified).
 - [x] Keep native Float in a fixed footer, restore original stopwatch icon on black, add 850ms accelerating launch screen, and export T-Minus-v1.2.apk (nine tests pass; signature verified; virtual phone could not finish starting, so visual/phone testing is unverified; uninstall older APK first due to new debug signature).
