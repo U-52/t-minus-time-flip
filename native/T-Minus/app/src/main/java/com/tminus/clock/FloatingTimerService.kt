@@ -90,12 +90,14 @@ class FloatingTimerService : Service() {
             typeface=resources.getFont(R.font.orbitron)
             textSize=20f
             setTextColor(getColor(R.color.foreground))
+            letterSpacing=0.08f
+            setShadowLayer(dp(6).toFloat(),0f,0f,0xCC000000.toInt())
             setBackgroundColor(getColor(R.color.transparent))
             gravity=Gravity.CENTER; includeFontPadding=false
             setPadding(dp(8),dp(8),dp(8),dp(8))
             minHeight=dp(48)
             contentDescription="Countdown clock"
-            text=formatTime(timer.durationMs)
+            text=styled(formatTime(timer.durationMs))
         }
         params=WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -137,7 +139,19 @@ class FloatingTimerService : Service() {
         return true
     }
     private fun cancelTap() { handler.removeCallbacks(tap); pendingTap=false }
-    private fun render() { clock?.text=formatTime(timer.remaining(SystemClock.elapsedRealtime())) }
+    private fun render() { clock?.text=styled(formatTime(timer.remaining(SystemClock.elapsedRealtime()))) }
+    // Mission-clock look: dim T± prefix and tenths, bright main digits.
+    private fun styled(t: String): CharSequence {
+        val out=android.text.SpannableString(t)
+        val dim=android.text.style.ForegroundColorSpan(0xFF8A8A8A.toInt())
+        if(t.length>1) out.setSpan(dim,0,2,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        val dot=t.lastIndexOf('.')
+        if(dot>0) {
+            out.setSpan(android.text.style.ForegroundColorSpan(0xFF8A8A8A.toInt()),dot,t.length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            out.setSpan(android.text.style.RelativeSizeSpan(0.75f),dot,t.length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return out
+    }
     private fun clampPosition() {
         val view=clock ?: return
         val width=resources.displayMetrics.widthPixels
