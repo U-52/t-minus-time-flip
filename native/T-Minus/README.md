@@ -26,7 +26,7 @@ This ZIP contains source, not an APK. A debug APK is for personal testing; creat
 
 ## Using the app
 
-- Version 1.2 keeps Float in a fixed footer below a height-adaptive keypad, with no scrolling. A brief 850ms launch animation accelerates into the home screen. The launcher uses the original standalone stopwatch on black.
+- Version 1.4 keeps Float in a fixed footer below a height-adaptive keypad, with no scrolling. A brief 850ms launch animation accelerates into the home screen. The launcher uses the uploaded white stopwatch on black.
 - Enter hours, minutes, and seconds using the keypad, or choose a minute preset. Your entry is remembered on the phone.
 - Tap **Float**. Grant Android's **Display over other apps** special access, return to T-Minus, and tap Float again.
 - Android 13+ also asks for notification permission. Denial does not prevent the required foreground service from running.
@@ -49,7 +49,7 @@ This ZIP contains source, not an APK. A debug APK is for personal testing; creat
 
 ## Validation and limitations
 
-The pending compact update removes the countdown heading/divider and the floating-clock heading and control row, reduces fixed control heights, and uses the uploaded stopwatch-on-black launcher image. The keypad still shares the remaining screen height and Float stays in a fixed footer. Android compilation and all nine unit tests passed on December 5, 2026; the resized icon was visually inspected. A new APK has not been exported for this update; phone appearance and the overlay flow remain unverified. The original uploaded image is retained through `src/assets/stopwatch-launcher.png.asset.json` in the web project; density-specific images are bundled locally for offline Android resource compilation.
+Version 1.4 (December 5, 2026) removes the countdown heading/divider and the floating-clock heading and control row, reduces fixed control heights, and uses the uploaded stopwatch-on-black launcher image. The keypad still shares the remaining screen height and Float stays in a fixed footer. Android compilation and all nine unit tests passed on December 5, 2026; the APK signature is verified and the resized icon was visually inspected. Phone appearance and the overlay flow remain unverified. The original uploaded image is retained through `src/assets/stopwatch-launcher.png.asset.json` in the web project; density-specific images are bundled locally for offline Android resource compilation.
 
 Version 1.2 compiled on December 2, 2026 with JDK 17 and SDK 35 (`testDebugUnitTest assembleDebug`). All nine unit tests passed, including countdown behavior and short, accelerating launch progress. The APK signature is verified. Physical-phone testing, vendor-specific restrictions, rotation, and notification actions are not verified.
 
