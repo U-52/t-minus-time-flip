@@ -1,6 +1,6 @@
 package com.tminus.clock
 
-internal const val LAUNCH_DURATION_MS = 850L
+internal const val LAUNCH_DURATION_MS = 1500L
 
 // A cubic ease-in starts quietly and accelerates into the timer.
 internal fun launchProgress(fraction: Float): Float {

@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LaunchMotionTest {
-    @Test fun launchIsBrief() { assertEquals(850L, LAUNCH_DURATION_MS) }
+    @Test fun launchIsALittleLonger() { assertEquals(1500L, LAUNCH_DURATION_MS) }
     @Test fun loadingAcceleratesFromSlowToFast() {
         val early = launchProgress(0.25f) - launchProgress(0f)
         val late = launchProgress(1f) - launchProgress(0.75f)

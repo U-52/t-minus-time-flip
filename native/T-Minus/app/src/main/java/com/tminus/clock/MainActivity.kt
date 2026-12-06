@@ -130,6 +130,9 @@ class MainActivity : Activity() {
         cover.addView(TextView(this).apply {
             text = "T-MINUS"; typeface = orbitron; textSize = 18f; setTextColor(fg); gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24); bottomMargin = dp(24) })
+        cover.addView(TextView(this).apply {
+            text = "Version 1.2"; textSize = 11f; setTextColor(dim); gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
         val progress = object : View(this) {
             var fraction = 0f
             val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -162,6 +165,7 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle("How it works")
             .setMessage("Single tap to start and stop.\n\nDouble tap to reset the timer.\n\nDrag the floating clock to move it. Press and hold to close it.")
+            .setNeutralButton("Clock settings") { _, _ -> startActivity(Intent(this, ClockSettingsActivity::class.java)) }
             .setPositiveButton("Got it", null).show()
     }
 

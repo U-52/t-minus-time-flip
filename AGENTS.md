@@ -14,3 +14,6 @@
 - Keep the native keypad in a height-weighted layout with a fixed action footer; Float remains reachable without scrolling on compact screens.
 - Use a local, cancellable launch animation without waiting on network work; startup stays brief and does not affect the floating timer service.
 - Keep generated Android launcher mipmaps in native resources and the uploaded original as an asset pointer; Android resource compilation requires local images and offline builds must remain reproducible.
+- Render the native chip using natural-width character cells around a stable center anchor; variable digit widths must not move its center.
+- Route game-save reads through WorldFileReader with direct legacy storage and an authorized Shizuku user service only; keep all reads off the main thread and expose access failures.
+- Keep game world-time estimation separate from TimerState; normal mode remains monotonic and game mode never writes to game files.

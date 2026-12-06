@@ -2,14 +2,15 @@ package com.tminus.clock
 
 import android.app.*
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.os.*
 import android.provider.Settings
 import android.view.*
-import android.widget.TextView
 import android.widget.Toast
+import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -19,13 +20,29 @@ class FloatingTimerService : Service() {
         const val TOGGLE="toggle"
         const val RESET="reset"
         const val STOP="stop"
+        const val SET_T0="set_t0"
         @Volatile var active=false
             private set
     }
     private val handler=Handler(Looper.getMainLooper())
     private val timer=TimerState(0)
     private lateinit var manager: WindowManager
-    private var clock: TextView?=null
+    private var clock: ClockChipView?=null
+    private val prefs by lazy { getSharedPreferences("clock_settings", MODE_PRIVATE) }
+    private var game=GameClock()
+    private var sync=false
+    private var world="My World"
+    private var locked=false
+    private var opacity=0.85f
+    private var reader: WorldFileReader?=null
+    private val executor=Executors.newSingleThreadExecutor()
+    private var reading=false
+    private var generation=0
+    private var nextRead=0L
+    private var status="waiting for file"
+    private val preferenceListener=SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if(key in listOf("sync", "world", "locked", "opacity")) loadSettings()
+    }
     private lateinit var params: WindowManager.LayoutParams
     private var closing=false
     private var downX=0f; private var downY=0f
@@ -35,20 +52,23 @@ class FloatingTimerService : Service() {
     private var downAt=0L
     private var lastUp=0L; private var lastX=0f; private var lastY=0f
     private var pendingTap=false
-    private val tap=Runnable { pendingTap=false; timer.toggle(SystemClock.elapsedRealtime()); render() }
+    private val tap=Runnable { pendingTap=false; toggle(); render() }
     private val hold=Runnable { if(!dragging && !cancelled) { cancelled=true; shutdown() } }
     private val ticker=object: Runnable {
         override fun run() {
             if(closing) return
             if(!Settings.canDrawOverlays(this@FloatingTimerService)) { shutdown(); return }
+            poll()
             render()
-            handler.postDelayed(this,50)
+            handler.postDelayed(this,30)
         }
     }
     override fun onCreate() {
         super.onCreate(); manager=getSystemService(WindowManager::class.java)
         val nm=getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel("timer","Floating countdown",NotificationManager.IMPORTANCE_LOW))
+        prefs.registerOnSharedPreferenceChangeListener(preferenceListener)
+        loadSettings()
     }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action=intent?.action
@@ -63,7 +83,7 @@ class FloatingTimerService : Service() {
                 if(clock==null) {
                     timer.durationMs=intent.getLongExtra("duration",0L)
                     if(timer.durationMs<=0) { shutdown(); return START_NOT_STICKY }
-                    timer.reset(); attach(); active=true; handler.post(ticker)
+                    timer.reset(); game.reset(timer.durationMs,SystemClock.elapsedRealtime()); attach(); active=true; handler.post(ticker)
                 }
             } catch (_: Exception) {
                 Toast.makeText(this,"Unable to display the clock. Check display-over-apps access.",Toast.LENGTH_LONG).show()
@@ -71,7 +91,7 @@ class FloatingTimerService : Service() {
             }
         } else if(clock!=null) {
             cancelTap()
-            when(action) { TOGGLE -> timer.toggle(SystemClock.elapsedRealtime()); RESET -> timer.reset() }
+            when(action) { TOGGLE -> toggle(); RESET -> reset(); SET_T0 -> if(sync) game.setT0Now(SystemClock.elapsedRealtime()) }
             render()
         } else shutdown()
         return START_NOT_STICKY
@@ -85,20 +105,47 @@ class FloatingTimerService : Service() {
             .addAction(Notification.Action.Builder(null,"Reset",serviceAction(RESET,2)).build())
             .addAction(Notification.Action.Builder(null,"Close",serviceAction(STOP,3)).build()).build()
     }
-    private fun attach() {
-        val view=TextView(this).apply {
-            typeface=resources.getFont(R.font.orbitron)
-            textSize=20f
-            setTextColor(getColor(R.color.foreground))
-            letterSpacing=0.08f
-            setShadowLayer(dp(6).toFloat(),0f,0f,0xCC000000.toInt())
-            setBackgroundColor(getColor(R.color.transparent))
-            gravity=Gravity.CENTER; includeFontPadding=false
-            setPadding(dp(8),dp(8),dp(8),dp(8))
-            minHeight=dp(48)
-            contentDescription="Countdown clock"
-            text=styled(formatTime(timer.durationMs))
+    private fun toggle() { if(sync) game.toggle(SystemClock.elapsedRealtime()) else timer.toggle(SystemClock.elapsedRealtime()) }
+    private fun reset() { if(sync) game.reset(timer.durationMs,SystemClock.elapsedRealtime()) else timer.reset() }
+    private fun loadSettings() {
+        locked=prefs.getBoolean("locked",false)
+        opacity=chipOpacity(prefs.getInt("opacity",85))
+        val newSync=prefs.getBoolean("sync",false)
+        val newWorld=prefs.getString("world","My World") ?: "My World"
+        if(reader==null || sync!=newSync || world!=newWorld) {
+            reader?.close(); reader=null; generation++; nextRead=0
+            sync=newSync; world=newWorld; game=GameClock(); game.reset(timer.durationMs,SystemClock.elapsedRealtime())
+            if(sync) {
+                reader=if(Build.VERSION.SDK_INT<=29) DirectWorldReader(this) else ShizukuWorldReader(this)
+                status="waiting for file"
+            }
         }
+        render()
+    }
+    private fun poll() {
+        if(!sync || reading || SystemClock.elapsedRealtime()<nextRead) return
+        (reader as? ShizukuWorldReader)?.connect()
+        val currentReader=reader ?: return
+        val token=generation
+        val name=world
+        reading=true; nextRead=SystemClock.elapsedRealtime()+250
+        executor.execute {
+            val result=try { currentReader.read(name) } catch(_: Exception) { WorldRead.Waiting }
+            val readTime=SystemClock.elapsedRealtime()
+            handler.post {
+                reading=false
+                if(closing || token!=generation) return@post
+                status=when(result) {
+                    is WorldRead.Value -> { game.accept(result.seconds,readTime); "connected" }
+                    WorldRead.NoAccess -> "no access"
+                    WorldRead.Waiting -> "waiting for file"
+                }
+                render()
+            }
+        }
+    }
+    private fun attach() {
+        val view=ClockChipView(this).apply { show(chipTime(timer.durationMs)) }
         params=WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
@@ -123,7 +170,7 @@ class FloatingTimerService : Service() {
                 val dx=event.rawX-downX; val dy=event.rawY-downY
                 if(abs(dx)>config.scaledTouchSlop || abs(dy)>config.scaledTouchSlop) {
                     dragging=true; cancelTap(); handler.removeCallbacks(hold)
-                    params.x=originX+dx.roundToInt(); params.y=originY+dy.roundToInt(); clampPosition()
+                    if(!locked) { params.x=originX+dx.roundToInt(); params.y=originY+dy.roundToInt(); clampPosition() }
                 }
             }
             MotionEvent.ACTION_UP -> {
@@ -131,7 +178,7 @@ class FloatingTimerService : Service() {
                 if(!dragging && !cancelled && event.eventTime-downAt < ViewConfiguration.getLongPressTimeout()) {
                     val doubleTap=pendingTap && downAt-lastUp<=ViewConfiguration.getDoubleTapTimeout() &&
                         abs(event.rawX-lastX)<=config.scaledDoubleTapSlop && abs(event.rawY-lastY)<=config.scaledDoubleTapSlop
-                    if(doubleTap) { cancelTap(); timer.reset(); render() }
+                    if(doubleTap) { cancelTap(); reset(); render() }
                     else { cancelTap(); pendingTap=true; lastUp=event.eventTime; lastX=event.rawX; lastY=event.rawY; handler.postDelayed(tap,ViewConfiguration.getDoubleTapTimeout().toLong()) }
                 }
             }
@@ -139,18 +186,14 @@ class FloatingTimerService : Service() {
         return true
     }
     private fun cancelTap() { handler.removeCallbacks(tap); pendingTap=false }
-    private fun render() { clock?.text=styled(formatTime(timer.remaining(SystemClock.elapsedRealtime()))) }
-    // Mission-clock look: dim T± prefix and tenths, bright main digits.
-    private fun styled(t: String): CharSequence {
-        val out=android.text.SpannableString(t)
-        val dim=android.text.style.ForegroundColorSpan(0xFF8A8A8A.toInt())
-        if(t.length>1) out.setSpan(dim,0,2,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        val dot=t.lastIndexOf('.')
-        if(dot>0) {
-            out.setSpan(android.text.style.ForegroundColorSpan(0xFF8A8A8A.toInt()),dot,t.length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            out.setSpan(android.text.style.RelativeSizeSpan(0.75f),dot,t.length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        return out
+    private fun render() {
+        val now=SystemClock.elapsedRealtime()
+        val remaining=if(sync) game.remainingMs(now) else timer.remaining(now)
+        clock?.show(chipTime(remaining))
+        clock?.alpha=if(sync && game.stale(now)) chipOpacity(stale=true) else opacity
+        val warp=if(sync && !game.stale(now)) game.rate else 0.0
+        val line=if(sync) "$status · Warp ${String.format(java.util.Locale.US,"%.1f",warp).removeSuffix(".0")}x" else "Game sync off"
+        if(prefs.getString("status",null)!=line) prefs.edit().putString("status",line).apply()
     }
     private fun clampPosition() {
         val view=clock ?: return
@@ -165,9 +208,10 @@ class FloatingTimerService : Service() {
     private fun shutdown() { closing=true; cleanup(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
     private fun cleanup() {
         active=false; handler.removeCallbacksAndMessages(null)
+        reader?.close(); reader=null
         clock?.let { try { manager.removeView(it) } catch (_: Exception) { } }; clock=null
     }
-    override fun onDestroy() { cleanup(); super.onDestroy() }
+    override fun onDestroy() { closing=true; cleanup(); executor.shutdownNow(); prefs.unregisterOnSharedPreferenceChangeListener(preferenceListener); super.onDestroy() }
     override fun onBind(intent: Intent?): IBinder?=null
     private fun dp(value: Int)=(value*resources.displayMetrics.density).roundToInt()
 }

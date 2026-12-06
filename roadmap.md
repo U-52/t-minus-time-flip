@@ -1,4 +1,5 @@
 # Tasks
+- [ ] Update native floating chip, settings, read-only game sync/Shizuku, longer version 1.2 launch, test and export APK/source.
 - [x] Export APK v1.4 with the compact layout and uploaded stopwatch icon (nine tests pass; signature verified; phone appearance unverified).
 - [x] Remove marked native headings and extra controls, compact the remaining layout, and install the uploaded launcher icon (Android compilation and all nine tests passed; icon inspected; phone appearance unverified; no APK exported).
 - [x] Resize the native home screen to the uploaded reference while keeping Float in the fixed footer (source updated; Android validation running; phone appearance unverified).
